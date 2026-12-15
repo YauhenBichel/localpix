@@ -22,6 +22,37 @@ import argparse, json, sys
 from . import edit, find, reader, report
 
 
+_COMMAND_HELP = {
+    "report": ("PICTURE", "Show metadata and counts, not picture text. Default: all kinds and all PDF pages.",
+               "--kind KIND, --word TEXT, --regex RE, --lang LANG, --pages PAGES"),
+    "read": ("PICTURE", "Read picture text. By default, private values are visible. Use --covered to replace them.",
+             "--covered, --kind KIND, --word TEXT, --regex RE, --lang LANG, --pages PAGES"),
+    "boxes": ("PICTURE", "Print lines and word boxes as JSON. By default, include all PDF pages.",
+              "--lang LANG, --pages PAGES"),
+    "cover": ("PICTURE OUT", "Cover matching values or selected boxes. Supply at least one selector. Use OUT.pdf for PDF input.",
+              "--kind KIND, --word TEXT, --regex RE, --box L,T,R,B, --lang LANG, --pages PAGES"),
+    "strip": ("PICTURE OUT", "Save a copy without EXIF, GPS or other hidden data.", ""),
+    "crop": ("PICTURE OUT L,T,R,B", "Save the part bounded by left, top, right and bottom pixel coordinates.", ""),
+    "pdf": ("OUT.pdf PICTURE [PICTURE ...]", "Write a picture-only PDF without a text layer.", ""),
+    "kinds": ("", "List the known kinds of private values, one per line.", ""),
+    "doctor": ("", "Show available picture and PDF readers and what to install if one is missing.", ""),
+    "tools": ("[mcp|openai|anthropic]", "Print tool schemas as JSON. Default: mcp.", ""),
+    "call": ("TOOL [JSON]", "Run a named tool with JSON arguments. Default arguments: {}.", ""),
+}
+
+
+def _print_command_help(command):
+    arguments, description, options = _COMMAND_HELP[command]
+    usage = ("localpix " + command + " " + arguments).rstrip()
+    print("Usage: " + usage)
+    print()
+    print(description)
+    if options:
+        print()
+        print("Options: " + options)
+    print("Use localpix --help for the full command list.")
+
+
 def _box(s):
     v = [int(x) for x in s.split(",")]
     if len(v) != 4:
@@ -30,6 +61,10 @@ def _box(s):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if len(argv) == 2 and argv[0] in _COMMAND_HELP and argv[1] in ("-h", "--help"):
+        _print_command_help(argv[0])
+        return 0
     p = argparse.ArgumentParser(prog="localpix", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["report", "read", "boxes", "cover", "strip", "crop", "pdf", "kinds", "doctor", "tools", "call"])
     p.add_argument("args", nargs="*")
