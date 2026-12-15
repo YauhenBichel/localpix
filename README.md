@@ -77,7 +77,7 @@ Nothing leaves the machine on any of these paths. Pick what the system has:
 | System | Picture reading | PDF pages |
 |---|---|---|
 | macOS | built in (Apple Vision; needs the Xcode command line tools once) | built in (PDFKit) |
-| Windows, Linux, macOS | `pip install "localpix[ocr]"` (rapidocr, models inside the package) | `pip install "localpix[pdf]"` (pypdfium2) |
+| Windows, Linux, macOS | `pip install "localpix[ocr]"` (rapidocr, models inside the package; Python 3.12 or older) | `pip install "localpix[pdf]"` (pypdfium2) |
 | Windows, Linux, macOS | tesseract on the PATH | poppler on the PATH (`pdfinfo`, `pdftoppm`) |
 
 `pip install "localpix[all]"` takes both pip parts. Then ask what was found:
