@@ -30,15 +30,15 @@ Pick one. Each gives the two commands `localpix` and `localpix-mcp`.
 
 | With | Command |
 |---|---|
-| uv | `uv tool install git+https://github.com/YauhenBichel/localpix` |
-| pipx | `pipx install git+https://github.com/YauhenBichel/localpix` |
-| pip | `pip install git+https://github.com/YauhenBichel/localpix` |
+| uv | `uv tool install localpix` |
+| pipx | `pipx install localpix` |
+| pip | `pip install localpix` |
 | Homebrew (macOS, Linux) | `brew install yauhenbichel/tap/localpix` |
 | Docker | `docker build -t localpix https://github.com/YauhenBichel/localpix.git` |
-| no install | `uvx --from git+https://github.com/YauhenBichel/localpix localpix doctor` |
+| no install | `uvx --from localpix localpix doctor` |
 
-Once the first release is on PyPI the short name works too: `pip install localpix`,
-`pipx install localpix`, `uv tool install localpix`, `uvx --from localpix localpix-mcp`.
+The package is on PyPI: https://pypi.org/project/localpix/. For the newest code from `main`
+use the Git address: `uv tool install git+https://github.com/YauhenBichel/localpix`.
 
 Then check what the machine has:
 

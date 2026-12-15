@@ -8,6 +8,9 @@
   built and run with the network off.
 - New workflow `image.yml`: Docker image on ghcr.io on a release or by hand.
 - Homebrew formula in `YauhenBichel/homebrew-tap`; copy in `packaging/homebrew/`.
+- 0.1.0 is on PyPI; README and packaging notes use `pip install localpix`.
+- Homebrew formula built from the PyPI sdist.
+- `image.yml` started by hand takes a tag, so a release image can be pushed again.
 
 ## 0.1.0
 
