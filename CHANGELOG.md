@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- README: an Install section (uv, pipx, pip, Homebrew, Docker) and the settings block for
+  Claude Code, Claude desktop, Cursor, Gemini CLI, Codex and Continue.
+- Tests: the package is built, checked and installed from the wheel; the Docker image is
+  built and run with the network off.
+- New workflow `image.yml`: Docker image on ghcr.io on a release or by hand.
+- Homebrew formula in `YauhenBichel/homebrew-tap`; copy in `packaging/homebrew/`.
+
 ## 0.1.0
 
 First release.

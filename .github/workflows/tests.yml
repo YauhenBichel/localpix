@@ -29,3 +29,22 @@ jobs:
       - run: python -m pip install .
       - run: python -m localpix doctor
       - run: python -m unittest discover -s tests -v
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - run: python -m pip install dist/*.whl
+      - run: localpix doctor
+      - run: localpix tools mcp
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t localpix .
+      - run: docker run --rm --network none localpix doctor
+      - run: docker run --rm --network none -v "$PWD/examples:/work" localpix report sample.png
