@@ -3,10 +3,8 @@ class Localpix < Formula
 
   desc "Read, check and cover private values in pictures and PDFs, on your own machine"
   homepage "https://github.com/YauhenBichel/localpix"
-  # Pinned to a commit of main until the first release is on PyPI; then switch url and sha256 to the sdist.
-  url "https://github.com/YauhenBichel/localpix/archive/10dfd15ef88f6942340aa0271e75523574a13438.tar.gz"
-  version "0.1.0"
-  sha256 "6917bf32efe17832360730973f79e421899b30f1cdca1b9a86f39fd6028d785c"
+  url "https://files.pythonhosted.org/packages/0b/7b/a0a2f6f446deecefe9336f45dd347810f307a7262fcd093e8b32cacb8acb/localpix-0.1.0.tar.gz"
+  sha256 "569a853a17fddfffa3ed7ba09a503a8e8aa620a9628307eec87f29ab2fc8b634"
   license "MIT"
   head "https://github.com/YauhenBichel/localpix.git", branch: "main"
 
