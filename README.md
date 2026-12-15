@@ -1,0 +1,154 @@
+# localpix
+
+Handle pictures on your own machine. Nothing is sent to an online service or an LLM system.
+
+What it does:
+
+- **read** the text of a picture (screenshot, photo, scan), with the place of each word;
+- **report** what a picture holds without showing its text: size, hidden data, and how many
+  private values of each kind are in it (email, phone, card, IBAN, date, money, long number,
+  link, UK postcode, UK NI number);
+- **cover** those values, chosen words or chosen areas with black boxes, then read the saved
+  picture again to check that nothing is left;
+- **strip** hidden data (EXIF, GPS, comments), **crop**, and make a **PDF** of pictures only
+  (no text layer).
+
+An assistant can call the tool and get back only the report or the covered text. The picture
+itself stays on the machine.
+
+## Needs
+
+- Python 3.9 or later and Pillow (`pip install Pillow`).
+- A reader on the machine:
+  - macOS: Apple's own reader (Vision). The small helper is built once from
+    `localpix/reader.swift`; that needs the Xcode command line tools (`xcode-select --install`).
+    The built helper is kept in `~/.cache/localpix` (or `$LOCALPIX_HOME`).
+  - other systems: `tesseract`, if installed; for PDFs also poppler (`pdfinfo`, `pdftoppm`).
+- Without a reader, `strip`, `crop`, `pdf` and `cover --box` still work.
+
+## Command line
+
+Run from this folder, or `pip install .` and use `localpix` in place of `python3 -m localpix`.
+
+    python3 -m localpix report shot.png
+    python3 -m localpix read shot.png --covered
+    python3 -m localpix cover shot.png safe.png --kind all
+    python3 -m localpix cover shot.png safe.png --kind email --word "Anna Smith" --box 0,0,400,60
+    python3 -m localpix strip photo.jpg clean.jpg
+    python3 -m localpix crop shot.png part.png 100,200,900,600
+    python3 -m localpix pdf out.pdf page1.png page2.png
+    python3 -m localpix kinds
+
+PDFs work in `report`, `read`, `boxes` and `cover`. Each page is made into a picture on the machine
+and read; `--pages 1-3,5` takes some pages. The report also says whether the PDF has a text layer.
+
+    python3 -m localpix report scan.pdf
+    python3 -m localpix read scan.pdf --pages 2 --covered
+    python3 -m localpix cover scan.pdf safe.pdf --kind all
+
+`cover` prints counts only, never the values. It ends with code 1 when the check still reads a
+value in the saved picture.
+
+## As a tool for an assistant
+
+`python3 -m localpix.mcp` is a small tool server (Model Context Protocol, stdio, standard library
+only). The assistant gets counts and text back, never the picture. Text comes back with private
+values covered unless the plain text is asked for. Output files never replace an existing file
+unless `overwrite` is set.
+
+Tools: `picture_report`, `picture_read`, `picture_cover`, `picture_strip`, `picture_crop`,
+`pictures_to_pdf`.
+
+Add it to Claude Code (give the real folder):
+
+    claude mcp add --scope user localpix -e PYTHONPATH=/path/to/localpix -- python3 -m localpix.mcp
+
+Note: what a tool returns is read by the assistant. `picture_report` and the covered text keep
+private values on the machine; `picture_read` with `covered: false` does not.
+
+## On any system
+
+Nothing leaves the machine on any of these paths. Pick what the system has:
+
+| System | Picture reading | PDF pages |
+|---|---|---|
+| macOS | built in (Apple Vision; needs the Xcode command line tools once) | built in (PDFKit) |
+| Windows, Linux, macOS | `pip install "localpix[ocr]"` (rapidocr, models inside the package) | `pip install "localpix[pdf]"` (pypdfium2) |
+| Windows, Linux, macOS | tesseract on the PATH | poppler on the PATH (`pdfinfo`, `pdftoppm`) |
+
+`pip install "localpix[all]"` takes both pip parts. Then ask what was found:
+
+```
+python3 -m localpix doctor
+```
+
+Switches (environment):
+
+- `LOCALPIX_READER=vision|tesseract|rapidocr` picks the picture reader.
+- `LOCALPIX_NATIVE=0` turns the Apple helpers off.
+- `LOCALPIX_HOME` is the folder for the built helpers.
+
+The Apple reader and tesseract give a box for every word. rapidocr gives a box
+for every line only; localpix works out the word places inside the line and
+covers a little wider. It can also join words and miss a currency sign, so
+fewer values are found by pattern with it. Check the `found` and `left` numbers,
+and give your own `--word` or `--box` for what a pattern misses.
+
+## With any model provider
+
+The six tools exist as plain data plus one call function, so any tool-calling
+model can use them. The model sees only the tool result, never the picture.
+
+```
+python3 -m localpix tools openai       # function-calling form
+python3 -m localpix tools anthropic    # input_schema form
+python3 -m localpix tools mcp          # MCP form
+python3 -m localpix call picture_report '{"path": "examples/sample.png"}'
+```
+
+In Python:
+
+```python
+from localpix import tools
+
+defs = tools.schemas("openai")          # or "anthropic", "mcp"
+# give defs to the model; for each tool call it asks for:
+result = tools.call_text(name, arguments_json)   # text to hand back; never raises
+```
+
+Any MCP client can start the server over stdio:
+
+```json
+{"mcpServers": {"localpix": {"command": "python3", "args": ["-m", "localpix.mcp"]}}}
+```
+
+(after `pip install`, the command `localpix-mcp` does the same).
+
+## In Python
+
+    import localpix
+    page = localpix.read("shot.png")          # {"lines": [{"text", "box", "words": [...]}], ...}
+    localpix.text(page)
+    localpix.report("shot.png")               # counts only, safe to pass on
+    localpix.cover("shot.png", "safe.png", kinds=["all"], words=["Anna Smith"])
+
+## Limits
+
+- The reader can misread or miss text (small print, handwriting, low contrast). A covered
+  picture must still be looked at by a person before it is shared.
+- The kinds are patterns, not understanding: names and addresses are not found by themselves;
+  give them with `--word` or `--box`.
+- A box hides what the reader saw. Text the reader did not see is not covered.
+- A PDF page is read as a picture at 200 dpi. Covering a PDF gives a PDF of pictures only: its text
+  can no longer be selected or searched, and the file is larger.
+- A PDF locked with a password is refused.
+
+## Tests
+
+    python3 -m unittest discover -s tests
+
+The tests use made-up pictures only.
+
+Tested here: macOS with the Apple reader and PDFKit, and the pip-only path
+(rapidocr + pypdfium2) on the same Mac. The tesseract path is tested with a
+stand-in program only. Not tested: Windows, Linux, rotated PDF pages.

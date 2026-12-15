@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "localpix"
+version = "0.1.0"
+description = "Handle pictures on your own machine: read text, find and cover private values, drop hidden data. No network, no LLM."
+requires-python = ">=3.9"
+dependencies = ["Pillow>=9"]
+
+[project.optional-dependencies]
+pdf = ["pypdfium2>=4"]
+ocr = ["rapidocr-onnxruntime>=1.3"]
+all = ["pypdfium2>=4", "rapidocr-onnxruntime>=1.3"]
+
+[project.scripts]
+localpix = "localpix.__main__:main"
+localpix-mcp = "localpix.mcp:main"
+
+[tool.setuptools]
+packages = ["localpix"]
+
+[tool.setuptools.package-data]
+localpix = ["reader.swift", "pdfpage.swift"]
