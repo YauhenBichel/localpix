@@ -6,6 +6,10 @@
 
 Handle pictures on your own machine. Nothing is sent to an online service or an LLM system.
 
+![Before and after: a made-up picture with its private values covered](docs/demo.png)
+
+Try it: `sh examples/demo.sh` (uses the made-up picture in `examples/`).
+
 What it does:
 
 - **read** the text of a picture (screenshot, photo, scan), with the place of each word;
@@ -153,9 +157,17 @@ Any MCP client can start the server over stdio:
 
 The tests use made-up pictures only.
 
-Tested here: macOS with the Apple reader and PDFKit, and the pip-only path
-(rapidocr + pypdfium2) on the same Mac. The tesseract path is tested with a
-stand-in program only. Not tested: Windows, Linux, rotated PDF pages.
+Tested by the automatic runs on every change (made-up pictures only):
+
+| System | Picture reader | PDF reader |
+|---|---|---|
+| macOS | Apple Vision | PDFKit |
+| Linux | rapidocr; tesseract | pypdfium2; poppler |
+| Windows | rapidocr | pypdfium2 |
+
+Python 3.10, 3.12 and 3.13. On Python 3.13 the rapidocr package does not
+install yet, so on Linux and Windows use tesseract there. Not tested: rotated
+PDF pages, tesseract on Windows.
 
 ## Project
 
