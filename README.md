@@ -1,5 +1,9 @@
 # localpix
 
+<!-- mcp-name: io.github.YauhenBichel/localpix -->
+
+[![tests](https://github.com/YauhenBichel/localpix/actions/workflows/tests.yml/badge.svg)](https://github.com/YauhenBichel/localpix/actions/workflows/tests.yml)
+
 Handle pictures on your own machine. Nothing is sent to an online service or an LLM system.
 
 What it does:
@@ -152,3 +156,12 @@ The tests use made-up pictures only.
 Tested here: macOS with the Apple reader and PDFKit, and the pip-only path
 (rapidocr + pypdfium2) on the same Mac. The tesseract path is tested with a
 stand-in program only. Not tested: Windows, Linux, rotated PDF pages.
+
+## Project
+
+- Licence: MIT, see `LICENSE`.
+- Security faults: see `SECURITY.md` (private report, never a public issue).
+- Changes: `CONTRIBUTING.md`. History: `CHANGELOG.md`.
+- For assistants and indexers: `llms.txt`, `server.json` (MCP Registry),
+  `.claude-plugin/` (Claude Code plugin).
+- Other package managers: `packaging/README.md`.

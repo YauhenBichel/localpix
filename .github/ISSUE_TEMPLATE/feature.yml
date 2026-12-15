@@ -1,0 +1,15 @@
+name: Idea
+description: A new reader, kind of value, system or tool
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: {label: What you need and why}
+    validations: {required: true}
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: It needs no network access
+          required: true

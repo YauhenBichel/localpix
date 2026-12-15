@@ -1,0 +1,27 @@
+{
+  "name": "localpix",
+  "version": "0.1.0",
+  "description": "Read, check and cover private values in pictures and PDFs on your own machine. Nothing is sent to a model.",
+  "author": {
+    "name": "Yauhen Bichel"
+  },
+  "homepage": "https://github.com/YauhenBichel/localpix",
+  "license": "MIT",
+  "keywords": [
+    "ocr",
+    "redaction",
+    "privacy",
+    "pdf",
+    "mcp"
+  ],
+  "mcpServers": {
+    "localpix": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "localpix[all]",
+        "localpix-mcp"
+      ]
+    }
+  }
+}

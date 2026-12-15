@@ -1,0 +1,13 @@
+{
+  "name": "localpix",
+  "owner": {
+    "name": "Yauhen Bichel"
+  },
+  "plugins": [
+    {
+      "name": "localpix",
+      "source": "./",
+      "description": "On-device picture and PDF tools: report, covered read, cover, strip, crop."
+    }
+  ]
+}

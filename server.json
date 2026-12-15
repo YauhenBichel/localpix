@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.YauhenBichel/localpix",
+  "title": "localpix",
+  "description": "Read, check and cover private values in pictures and PDFs on your own machine. No network.",
+  "repository": {
+    "url": "https://github.com/YauhenBichel/localpix",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "localpix",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

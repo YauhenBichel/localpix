@@ -1,0 +1,36 @@
+# localpix
+
+> On-device picture and PDF tool for assistants. It reads text, counts and
+> covers private values (email, phone, card, IBAN, dates, money, long numbers),
+> strips hidden data. Nothing is sent to an online service or a model: the
+> assistant gets only a report or covered text, never the picture.
+
+Use it when a user has a screenshot, photo, scan or PDF on their machine and
+the content is private: redact before sharing, check what a file holds, read
+its text with private values covered.
+
+## Install
+
+- `pip install "localpix[all]"` (any system; macOS needs no extras)
+- check: `python -m localpix doctor`
+
+## Use from a model
+
+- MCP server (stdio): command `localpix-mcp`, or `python -m localpix.mcp`
+- Tool schemas: `python -m localpix tools openai|anthropic|mcp`
+- One call: `python -m localpix call TOOL 'JSON'`
+- Python: `localpix.tools.schemas(form)`, `localpix.tools.call_text(name, json_text)`
+
+## Tools
+
+- `picture_report`: what a picture or PDF holds, without its text
+- `picture_read`: its text, private values covered by default
+- `picture_cover`: save a copy with values, words or areas blacked out
+- `picture_strip`: save a copy without hidden data (EXIF, GPS)
+- `picture_crop`: save a part of a picture
+- `pictures_to_pdf`: make a PDF of pictures only (no text layer)
+
+## Docs
+
+- [README](https://github.com/YauhenBichel/localpix/blob/main/README.md)
+- [Security](https://github.com/YauhenBichel/localpix/blob/main/SECURITY.md)
