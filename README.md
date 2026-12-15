@@ -24,6 +24,30 @@ What it does:
 An assistant can call the tool and get back only the report or the covered text. The picture
 itself stays on the machine.
 
+## Install
+
+Pick one. Each gives the two commands `localpix` and `localpix-mcp`.
+
+| With | Command |
+|---|---|
+| uv | `uv tool install git+https://github.com/YauhenBichel/localpix` |
+| pipx | `pipx install git+https://github.com/YauhenBichel/localpix` |
+| pip | `pip install git+https://github.com/YauhenBichel/localpix` |
+| Homebrew (macOS, Linux) | `brew install yauhenbichel/tap/localpix` |
+| Docker | `docker build -t localpix https://github.com/YauhenBichel/localpix.git` |
+| no install | `uvx --from git+https://github.com/YauhenBichel/localpix localpix doctor` |
+
+Once the first release is on PyPI the short name works too: `pip install localpix`,
+`pipx install localpix`, `uv tool install localpix`, `uvx --from localpix localpix-mcp`.
+
+Then check what the machine has:
+
+    localpix doctor
+
+With Docker, mount the folder with your files and keep the network off:
+
+    docker run --rm --network none -v "$PWD:/work" localpix report file.png
+
 ## Needs
 
 - Python 3.9 or later and Pillow (`pip install Pillow`).
@@ -67,9 +91,32 @@ unless `overwrite` is set.
 Tools: `picture_report`, `picture_read`, `picture_cover`, `picture_strip`, `picture_crop`,
 `pictures_to_pdf`.
 
-Add it to Claude Code (give the real folder):
+After an install the server is the command `localpix-mcp`. Add it once to each assistant
+you use. If the assistant does not find the command, give its full path (`which localpix-mcp`).
 
-    claude mcp add --scope user localpix -e PYTHONPATH=/path/to/localpix -- python3 -m localpix.mcp
+Claude Code, for every project:
+
+    claude mcp add --scope user localpix -- localpix-mcp
+
+Claude desktop (`claude_desktop_config.json`), Cursor (`~/.cursor/mcp.json`) and Gemini CLI
+(`~/.gemini/settings.json`) use the same block:
+
+    {"mcpServers": {"localpix": {"command": "localpix-mcp", "args": []}}}
+
+Codex (`~/.codex/config.toml`):
+
+    [mcp_servers.localpix]
+    command = "localpix-mcp"
+    args = []
+
+Continue (`~/.continue/config.yaml`):
+
+    mcpServers:
+      - name: localpix
+        command: localpix-mcp
+
+Without an install, any of them can start it with uv:
+`uvx --from git+https://github.com/YauhenBichel/localpix localpix-mcp`.
 
 Note: what a tool returns is read by the assistant. `picture_report` and the covered text keep
 private values on the machine; `picture_read` with `covered: false` does not.
