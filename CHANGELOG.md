@@ -11,6 +11,10 @@
 - 0.1.0 is on PyPI; README and packaging notes use `pip install localpix`.
 - Homebrew formula built from the PyPI sdist.
 - `image.yml` started by hand takes a tag, so a release image can be pushed again.
+- README: a Contributors wall, filled by the new workflow `contributors.yml`
+  (readme-contributors) after every merge and once a week.
+- New workflow `merge-cheer.yml`: a thank-you comment on every merged pull request from an
+  outside contributor (merge-cheer).
 
 ## 0.1.0
 

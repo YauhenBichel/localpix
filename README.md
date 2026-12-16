@@ -224,3 +224,13 @@ PDF pages, tesseract on Windows.
 - For assistants and indexers: `llms.txt`, `server.json` (MCP Registry),
   `.claude-plugin/` (Claude Code plugin).
 - Other package managers: `packaging/README.md`.
+
+## Contributors
+
+Thank you to everyone who has helped.
+
+<!-- readme: contributors,bots/- -start -->
+<!-- readme: contributors,bots/- -end -->
+
+Filled from the GitHub contributors API (bots omitted) by
+[readme-contributors](https://github.com/YauhenBichel/readme-contributors).
