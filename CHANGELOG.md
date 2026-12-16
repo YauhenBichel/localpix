@@ -19,6 +19,10 @@
   each page (`by_page`) and whether the saved PDF has a text layer (`text_layer`). It ends with
   code 1 when a value or a text layer is left. Same fields from the tool `picture_cover`.
   README: a "Cover a PDF" section (#10).
+- rapidocr: words the reader gives joined are cut again (small letter and digit, around a
+  currency sign), and full-width signs are read as plain ones, so more values are found by
+  pattern. `money` also finds a sign after the amount (`40 €`), `¥` and `₹`, and an amount like
+  `1,250.00` whose sign the reader missed (#4).
 
 ## 0.1.0
 

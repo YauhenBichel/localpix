@@ -13,7 +13,7 @@ LOCALPIX_READER=vision|tesseract|rapidocr asks for one reader.
 The picture goes to the reader through a pipe and the text comes back through
 a pipe. Nothing is written to disk and no network call is made.
 """
-import io, json, os, shutil, subprocess, sys, tempfile
+import io, json, os, shutil, subprocess, sys, tempfile, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _state = {}
@@ -76,17 +76,39 @@ def backend():
     return None
 
 
+SIGNS = "£$€¥₹"
+
+
+def _pieces(word):
+    """A word as this reader may give it, cut where two words were joined:
+    'Order12345678costs£1,250.00due' -> ['Order', '12345678', 'costs', '£1,250.00', 'due'].
+    Cuts between a small letter and a digit, between a digit and two letters, before a currency
+    sign that follows a letter or a mark, and after a sign that a letter follows. Emails and links,
+    and capitals with digits (IBAN, postcode, NI number), stay whole."""
+    if "@" in word or "://" in word or word.lower().startswith("www."):
+        return [word]
+    out, start = [], 0
+    for i in range(1, len(word)):
+        a, b = word[i - 1], word[i]
+        if ((a.islower() and b.isdigit()) or (a.isdigit() and b.isalpha() and b.islower() and word[i + 1:i + 2].isalpha())
+                or (b in SIGNS and not a.isdigit() and a not in SIGNS) or (a in SIGNS and b.isalpha())):
+            out.append(word[start:i])
+            start = i
+    return out + [word[start:]]
+
+
 def _by_rapid(png, size):
     result = _rapid()(png)[0] or []
     lines = []
     for pts, txt, conf in result:
+        txt = unicodedata.normalize("NFKC", txt)  # full-width signs and marks (￡, ＄, ：) as plain ones
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         l, t, r, b = int(min(xs)), int(min(ys)), int(max(xs)) + 1, int(max(ys)) + 1
         # this reader gives one box for a line: the place of each word is worked out from its
         # share of the letters, and widened by two letters on each side to be safe
         per = (r - l) / max(len(txt), 1)
         words, i = [], 0
-        for w in txt.split():
+        for w in [p for t in txt.split() for p in _pieces(t)]:
             i = txt.index(w, i)
             words.append({"text": w, "box": [max(l, int(l + (i - 2) * per)), t, min(r, int(l + (i + len(w) + 2) * per) + 1), b]})
             i += len(w)
