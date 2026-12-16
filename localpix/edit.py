@@ -75,6 +75,9 @@ def cover(path, out, kinds=(), words=(), regexes=(), boxes=(), pad=4, languages=
     Returns {"covered": counts by kind, "boxes": number of black boxes, "left": values still read
     afterwards, "pages": pages written}. With check=True each covered page is read again; "left"
     must be 0. The values themselves are never returned.
+    For a PDF the check reads the saved PDF file itself, page by page, and the result also has
+    "text_layer" (whether the saved PDF holds text; False, or None when it cannot be told) and
+    "by_page": [{"page": page of the input, "covered": counts, "left": values still read}].
     """
     from PIL import Image
     from . import pdf
@@ -87,18 +90,37 @@ def cover(path, out, kinds=(), words=(), regexes=(), boxes=(), pad=4, languages=
         ims = [Image.open(io.BytesIO(pdf.render(path, n, dpi or pdf.DPI))) for n in nums]
     else:
         ims = [_open(path)]
-    done, hits, left = [], [], None
+    done, hits, left, per_page = [], [], None, []
     for im in ims:
-        im, h, l = _cover_image(im, pats, boxes, pad, languages, check)
-        done.append(im); hits += h
+        # a PDF is checked below, from the saved file
+        im, h, l = _cover_image(im, pats, boxes, pad, languages, check and not is_pdf)
+        done.append(im); hits += h; per_page.append(h)
         left = l if left is None else left + (l or 0)
     if is_pdf:
         pages_rgb = [_clean(i).convert("RGB") for i in done]
         pages_rgb[0].save(out, "PDF", save_all=True, append_images=pages_rgb[1:], resolution=float(dpi or pdf.DPI))
     else:
         _save(done[0], out)
-    return {"covered": _find.counts(hits), "boxes": sum(len(h["boxes"]) for h in hits) + len(boxes) * len(done),
-            "left": left, "pages": len(done)}
+    result = {"covered": _find.counts(hits), "boxes": sum(len(h["boxes"]) for h in hits) + len(boxes) * len(done),
+              "left": left, "pages": len(done)}
+    if is_pdf:
+        result.update(_check_pdf(out, nums, per_page, pats if check else None, languages, dpi or pdf.DPI))
+    return result
+
+
+def _check_pdf(out, nums, per_page, pats, languages, dpi):
+    """Read the saved PDF again: {"left", "text_layer", "by_page"}. pats None: no reading."""
+    from . import pdf
+    chars = pdf.info(out)["text"]
+    by_page = []
+    for i, (n, h) in enumerate(zip(nums, per_page), 1):
+        left = None
+        if pats:
+            page = reader.read_bytes(pdf.render(out, i, dpi), languages)
+            left = len(_find.find(page, pats))
+        by_page.append({"page": n, "covered": _find.counts(h), "left": left})
+    return {"left": sum(p["left"] for p in by_page) if pats else None,
+            "text_layer": None if chars is None else any(chars), "by_page": by_page}
 
 
 def to_pdf(paths, out):

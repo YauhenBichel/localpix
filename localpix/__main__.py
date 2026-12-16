@@ -5,6 +5,8 @@
   boxes PICTURE                  JSON: lines and words with their boxes
   cover PICTURE OUT [--kind all|email|phone|...] [--word TEXT] [--regex RE] [--box L,T,R,B]
                                  black boxes over what is found; OUT has no hidden data; read again as a check
+  cover FILE.pdf OUT.pdf [...]   the same for a PDF: OUT.pdf holds pictures only (no text layer) and is
+                                 read again page by page; prints what is left on each page
   strip PICTURE OUT              the same picture without EXIF, GPS and other hidden data
   crop PICTURE OUT L,T,R,B       one part of the picture
   pdf OUT.pdf PICTURE...         one PDF of pictures only (no text layer)
@@ -13,8 +15,7 @@
   tools [mcp|openai|anthropic]   the tool list as JSON, in the form an LLM provider expects
   call TOOL 'JSON'               run one tool with JSON arguments (what a model asked for); prints the answer
 
-PICTURE can also be a PDF: each page is read as a picture; --pages 1-3,5 takes some pages;
-cover then needs OUT.pdf and writes a PDF of pictures only.
+PICTURE can also be a PDF: each page is read as a picture; --pages 1-3,5 takes some pages.
 
 Everything runs on this machine. No network call is made.
 """
@@ -80,7 +81,12 @@ def main(argv=None):
             out = edit.cover(r[0], r[1], a.kind, a.word, a.regex, a.box, languages=a.lang, pages=a.pages)
             print(json.dumps(out))
             if out["left"]:
-                print("CHECK: %d value(s) are still read in the saved picture" % out["left"], file=sys.stderr)
+                pages = [str(g["page"]) for g in out.get("by_page", []) if g["left"]]
+                print("CHECK: %d value(s) are still read in the saved %s" % (
+                    out["left"], "PDF, page(s) " + ",".join(pages) if pages else "picture"), file=sys.stderr)
+                return 1
+            if out.get("text_layer"):
+                print("CHECK: the saved PDF still has a text layer", file=sys.stderr)
                 return 1
         elif c == "strip":
             edit.strip(r[0], r[1])

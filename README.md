@@ -81,6 +81,25 @@ and read; `--pages 1-3,5` takes some pages. The report also says whether the PDF
 `cover` prints counts only, never the values. It ends with code 1 when the check still reads a
 value in the saved picture.
 
+### Cover a PDF
+
+`cover` takes a PDF and writes a PDF in one command. The saved PDF is made of pictures only: black
+boxes over private values, no text layer, no hidden data. `--pages 1-3,5` keeps only those pages.
+
+    python3 -m localpix cover scan.pdf safe.pdf --kind all
+
+After saving, `safe.pdf` itself is read again, page by page. The command prints counts only:
+`covered` (by kind), `left` (values still read in `safe.pdf`), `text_layer` (whether `safe.pdf`
+holds text) and `by_page`, one entry per page of `scan.pdf`:
+
+    {"covered": {"email": 1, "phone": 1}, "boxes": 4, "left": 0, "pages": 2, "text_layer": false,
+     "by_page": [{"page": 1, "covered": {"email": 1, "phone": 1}, "left": 0},
+                 {"page": 2, "covered": {}, "left": 0}]}
+
+It ends with code 1 when a value is still read on a page (the pages are named on stderr) or when
+the saved PDF still has a text layer. The tool `picture_cover` does the same when `out` ends in
+`.pdf`, and returns the same fields. A person must still look at `safe.pdf` before sharing it.
+
 ## As a tool for an assistant
 
 `python3 -m localpix.mcp` is a small tool server (Model Context Protocol, stdio, standard library

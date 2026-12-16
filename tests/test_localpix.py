@@ -190,6 +190,73 @@ class Pdf(unittest.TestCase):
         with self.assertRaises(ValueError):
             localpix.cover(self.p, os.path.join(self.d, "x.png"), kinds=["all"])
 
+    def test_cover_reads_the_saved_pdf_again_page_by_page(self):
+        out = os.path.join(self.d, "safe.pdf")
+        r = localpix.cover(self.p, out, kinds=["all"])
+        self.assertEqual(r["text_layer"], False)
+        self.assertEqual([(g["page"], g["left"]) for g in r["by_page"]], [(1, 0), (2, 0)])
+        self.assertEqual(r["by_page"][0]["covered"].get("email"), 1)
+        self.assertEqual(r["by_page"][1]["covered"], {})
+        r = localpix.cover(self.p, os.path.join(self.d, "two.pdf"), kinds=["all"], pages="2")
+        self.assertEqual(([g["page"] for g in r["by_page"]], r["pages"]), ([2], 1))
+
+    def test_command_line_cover_pdf_prints_counts_per_page_only(self):
+        import contextlib
+        buf, out = io.StringIO(), os.path.join(self.d, "safe.pdf")
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(cli.main(["cover", self.p, out, "--kind", "all"]), 0)
+        got = json.loads(buf.getvalue())
+        self.assertEqual((got["left"], got["text_layer"], len(got["by_page"])), (0, False, 2))
+        self.assertNotIn("anna", buf.getvalue())
+        self.assertTrue(localpix.pdf.is_pdf(out))
+
+
+def text_pdf(path, line):
+    """A made-up one-page PDF with a real text layer (Helvetica), written by hand."""
+    body = ("BT /F1 24 Tf 40 700 Td (%s) Tj ET" % line).encode()
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+            b"/Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length %d >>\nstream\n" % len(body) + body + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offsets = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    with open(path, "wb") as fh:
+        fh.write(out)
+
+
+def pdf_reader():
+    """True when PDF pages can be made into pictures and the text layer can be counted."""
+    return bool(localpix.reader.helper("pdfpage") or localpix.pdf._pdfium()
+                or (shutil.which("pdftoppm") and shutil.which("pdftotext")))
+
+
+@unittest.skipUnless(pdf_reader(), "no PDF reader on this machine")
+class PdfTextLayer(unittest.TestCase):
+    """A PDF with a text layer comes out as pictures only; works without a picture reader (--box)."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.p = os.path.join(self.d, "text.pdf")
+        text_pdf(self.p, "Card 4111 1111 1111 1111 for Walrus Ltd")
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def test_text_layer_is_gone_after_cover(self):
+        self.assertTrue(any(localpix.pdf.info(self.p)["text"]))
+        out = os.path.join(self.d, "safe.pdf")
+        r = localpix.cover(self.p, out, boxes=[(0, 0, 1700, 400)])
+        self.assertEqual((r["text_layer"], r["left"], r["pages"], r["boxes"]), (False, None, 1, 1))
+        self.assertFalse(any(localpix.pdf.info(out)["text"]))
+        with open(out, "rb") as fh:
+            self.assertNotIn(b"4111", fh.read())
+
 
 class AnyProvider(unittest.TestCase):
     def test_three_forms_hold_the_same_tools(self):
