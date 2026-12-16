@@ -164,9 +164,12 @@ Switches (environment):
 
 The Apple reader and tesseract give a box for every word. rapidocr gives a box
 for every line only; localpix works out the word places inside the line and
-covers a little wider. It can also join words and miss a currency sign, so
-fewer values are found by pattern with it. Check the `found` and `left` numbers,
-and give your own `--word` or `--box` for what a pattern misses.
+covers a little wider. It can also join words ("Total:$99.50due12/03/2026");
+localpix cuts them again between small letters and digits and around currency
+signs, and reads full-width signs (￡, ＄) as plain ones. Words joined without a
+digit or sign between them ("Writetoanna@example.org") stay joined, and such a
+value is covered with the words stuck to it. Check the `found` and `left`
+numbers, and give your own `--word` or `--box` for what a pattern misses.
 
 ## With any model provider
 

@@ -47,6 +47,55 @@ class Find(unittest.TestCase):
             find.patterns(["passport"])
 
 
+# Lines as rapidocr gives them (issue #4): one box per line, words joined, signs full-width.
+JOINED = ["Order12345678costs£1,250.00", "Total:$99.50due12/03/2026", "Fee€40and15EUR", "Paid1,250.00today",
+          "Due：￡75.00", "Writetoanna@example.orgtoday"]
+
+
+class RapidWords(unittest.TestCase):
+    """The rapidocr path with a made-up reader result, so no rapidocr is needed."""
+    def setUp(self):
+        from localpix import reader
+        self.reader, self.was = reader, reader._state.get("rapid", "unset")
+        boxes = [[[40, 40 + 90 * i], [1000, 40 + 90 * i], [1000, 90 + 90 * i], [40, 90 + 90 * i]] for i in range(len(JOINED))]
+        reader._state["rapid"] = lambda png: ([[b, t, 0.9] for b, t in zip(boxes, JOINED)], 0.1)
+
+    def tearDown(self):
+        if self.was == "unset":
+            self.reader._state.pop("rapid", None)
+        else:
+            self.reader._state["rapid"] = self.was
+
+    def test_found_before_and_after_word_splitting(self):
+        pats = find.patterns(["all"])
+        # before: words cut at spaces only, as localpix 0.1.0 did
+        before = {"lines": [{"text": t, "box": [0, 0, 1, 1], "words": [{"text": w, "box": [0, 0, 1, 1]} for w in t.split()]}
+                            for t in JOINED]}
+        self.assertEqual(find.counts(find.find(before, pats)), {"money": 3, "number": 1, "email": 1})
+        after = self.reader._by_rapid(b"", (1100, 600))
+        self.assertEqual(find.counts(find.find(after, pats)), {"money": 6, "number": 1, "date": 1, "email": 1})
+        self.assertEqual([w["text"] for w in after["lines"][1]["words"]], ["Total:", "$99.50", "due", "12/03/2026"])
+        self.assertEqual(after["lines"][4]["text"], "Due:£75.00")
+
+    def test_word_boxes_stay_inside_the_line_and_in_order(self):
+        for line in self.reader._by_rapid(b"", (1100, 600))["lines"]:
+            l, t, r, b = line["box"]
+            lefts = [w["box"][0] for w in line["words"]]
+            self.assertEqual(lefts, sorted(lefts))
+            for w in line["words"]:
+                self.assertTrue(l <= w["box"][0] < w["box"][2] <= r and w["box"][1] == t and w["box"][3] == b)
+
+    def test_emails_links_and_capitals_with_digits_stay_whole(self):
+        for w in ["anna@example.org", "https://example.org/a1b2", "www.example.org", "GB29NWBK60161331926819",
+                  "SW1A1AA", "QQ123456C", "40€"]:
+            self.assertEqual(self.reader._pieces(w), [w])
+
+    def test_money_with_sign_after_or_missed(self):
+        pats = find.patterns(["money"])
+        page = {"lines": [{"text": t, "box": [0, 0, 1, 1]} for t in ["40 €", "1,250.00", "3.14", "1,250", "2026"]]}
+        self.assertEqual([h["text"] for h in find.find(page, pats)], ["40 €", "1,250.00"])
+
+
 class Files(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()
@@ -89,8 +138,8 @@ class Files(unittest.TestCase):
         self.assertIn("walrus", localpix.text(page))
         rep = localpix.report(self.p)
         self.assertNotIn("anna", json.dumps(rep))
-        exact = localpix.backend() != "rapidocr"  # that reader can join words and miss signs
-        for k in ("email", "phone", "money", "number") if exact else ("email",):
+        exact = localpix.backend() != "rapidocr"  # that reader can join words (see RapidWords)
+        for k in ("email", "phone", "money", "number") if exact else ("email", "money"):
             self.assertEqual(rep["found"].get(k), 1, (k, rep["found"]))
         out = os.path.join(self.d, "safe.png")
         r = localpix.cover(self.p, out, kinds=["all"])

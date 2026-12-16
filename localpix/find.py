@@ -14,7 +14,10 @@ KINDS = {
     "iban": r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b",
     "phone": r"(?<![\w.])\+\d{8,15}(?!\w)|(?<![\w.])\+?\(?\d{2,5}\)?(?:[ .-]\d{2,5}){2,4}(?!\w)",
     "date": r"\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} (?:%s)[a-z]* \d{4}\b" % MONTHS,
-    "money": r"[£$€] ?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)? ?(?:GBP|USD|EUR)\b",
+    # sign before or after the amount, a code after it, or no sign at all for 1,250.00 (a sign the
+    # reader missed): thousands with commas and two decimals
+    "money": r"[£$€¥₹] ?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)? ?(?:[£$€¥₹]|(?:GBP|USD|EUR)\b)"
+             r"|\b\d{1,3}(?:,\d{3})+\.\d{2}\b",
     "number": r"\d{6,}",
     "uk-postcode": r"\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b",
     "uk-ni": r"\b[A-CEGHJ-PR-TW-Z]{2} ?\d{2} ?\d{2} ?\d{2} ?[A-D]\b",
