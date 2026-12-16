@@ -34,9 +34,12 @@ TOOLS = [
           {"path": PATH, "covered": {"type": "boolean", "description": "Default true. false returns the plain text, private values included."},
            "kinds": KINDS, "words": WORDS, "pages": PAGES}, ["path"]),
     _tool("picture_cover", "Save a copy of a picture (.png/.jpg) or PDF (.pdf, pictures only, no text layer) with black boxes over private values, given words and given areas, "
-          "without hidden data. The copy is read again as a check. Returns counts only, never the values. "
+          "without hidden data. The copy is read again as a check; a covered PDF is read again from the saved file, page by page, "
+          "and the answer says per page what is left and whether a text layer is left. Returns counts only, never the values. "
           "A person must still look at the copy before sharing it.",
-          {"path": PATH, "out": OUT, "kinds": KINDS, "words": WORDS,
+          {"path": PATH, "out": dict(OUT, description="Absolute path to save to: .png or .jpg for a picture, .pdf for a PDF. "
+                                       "An existing file is not replaced unless overwrite is true."),
+           "kinds": KINDS, "words": WORDS,
            "boxes": {"type": "array", "items": BOX, "description": "Extra areas to cover."}, "pages": PAGES, "overwrite": OVER}, ["path", "out"]),
     _tool("picture_strip", "Save a copy of a picture without EXIF, GPS and other hidden data.",
           {"path": PATH, "out": OUT, "overwrite": OVER}, ["path", "out"]),
@@ -72,8 +75,10 @@ def call(name, a):
         out = _out(a, [p])
         r = edit.cover(p, out, a.get("kinds") or ([] if (words or a.get("boxes")) else ["all"]), words, (), a.get("boxes") or (), pages=a.get("pages"))
         r["saved"] = out
-        if r["left"]:
-            r["warning"] = "the check still reads %d value(s) in the saved picture" % r["left"]
+        warn = (["the check still reads %d value(s) in the saved file" % r["left"]] if r["left"] else []) + \
+               (["the saved PDF still has a text layer"] if r.get("text_layer") else [])
+        if warn:
+            r["warning"] = "; ".join(warn)
         return json.dumps(r)
     if name == "picture_strip":
         out = _out(a, [p]); edit.strip(p, out)

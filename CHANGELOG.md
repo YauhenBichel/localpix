@@ -15,6 +15,10 @@
   (readme-contributors) after every merge and once a week.
 - New workflow `merge-cheer.yml`: a thank-you comment on every merged pull request from an
   outside contributor (merge-cheer).
+- `cover` of a PDF reads the saved PDF again, page by page, and reports `left` and `covered` for
+  each page (`by_page`) and whether the saved PDF has a text layer (`text_layer`). It ends with
+  code 1 when a value or a text layer is left. Same fields from the tool `picture_cover`.
+  README: a "Cover a PDF" section (#10).
 
 ## 0.1.0
 
