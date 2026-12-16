@@ -36,6 +36,8 @@ python3 -m unittest discover -s tests
   change `localpix/tools.py` only.
 - Write the change in `CHANGELOG.md` under "Unreleased".
 
+Every merged pull request puts you on the contributors wall in the README.
+
 ## Style
 
 Plain Python, standard library first, short functions, simple English in

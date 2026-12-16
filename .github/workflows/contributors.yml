@@ -1,0 +1,50 @@
+# Keeps the Contributors wall in README.md up to date, after every merge to main,
+# once a week, and when started by hand. Uses the owner's reusable workflow
+# YauhenBichel/readme-contributors (examples/contributors.yml), pinned to a SHA.
+#
+# main is protected, so the wall pushes with a write deploy key stored as the
+# secret CONTRIBUTORS_DEPLOY_KEY, and deploy keys must be allowed to bypass the
+# main ruleset. Without the key the "deploy-key" job fails with an error that
+# says so, and the wall does not run.
+name: Contributors
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 0"
+  workflow_dispatch:
+
+# Each job asks for what it needs; the wall job alone may write.
+permissions: {}
+
+# A merge and a weekly run can start together; the newest recomputes the whole wall.
+concurrency:
+  group: contributors-wall
+  cancel-in-progress: true
+
+jobs:
+  deploy-key:
+    name: Deploy key present
+    # The wall's own commits carry [skip ci]; this keeps the bot out as well.
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions: {} # reads only its own secret
+    steps:
+      - name: Check that CONTRIBUTORS_DEPLOY_KEY is set
+        env:
+          HAS_KEY: ${{ secrets.CONTRIBUTORS_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::The secret CONTRIBUTORS_DEPLOY_KEY is not set. main is protected, so the wall cannot push without a write deploy key. Add the key, store its private half as CONTRIBUTORS_DEPLOY_KEY, and let deploy keys bypass the main ruleset."
+            exit 1
+          fi
+
+  wall:
+    name: Contributors wall
+    needs: deploy-key
+    permissions:
+      contents: write # commits the refreshed wall (README.md, .github/faces) to main
+    uses: YauhenBichel/readme-contributors/.github/workflows/wall.yml@8c0ebbdb0da396b85348ce0b4cad980f051c36af # v1.9.3
+    secrets:
+      CONTRIBUTORS_DEPLOY_KEY: ${{ secrets.CONTRIBUTORS_DEPLOY_KEY }}

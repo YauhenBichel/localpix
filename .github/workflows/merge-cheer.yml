@@ -1,0 +1,37 @@
+# Thanks the author of every merged pull request with one comment and a GIF,
+# using the owner's Action YauhenBichel/merge-cheer, pinned to a SHA.
+#
+# pull_request_target is what lets a pull request from a fork get the comment.
+# It is safe here: there is no checkout and no run step, so no pull request code
+# or text reaches a shell, and the job's token can only write pull request
+# comments. Bots and the owner are skipped.
+#
+# GitHub blocks pull_request_target in public repositories by default since
+# 2 December 2026: Settings -> Actions -> Rules needs an event policy that allows it.
+name: Merge cheer
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no run step, comment-only token
+    types: [closed]
+
+permissions: {}
+
+# One comment per pull request, even if the event is delivered twice.
+concurrency:
+  group: merge-cheer-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  cheer:
+    name: Thank the author
+    if: >-
+      github.event.pull_request.merged
+      && github.event.pull_request.user.type != 'Bot'
+      && github.event.pull_request.user.login != 'YauhenBichel'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write # posts the one thank-you comment
+    steps:
+      - uses: YauhenBichel/merge-cheer@39b7a59acca8ffa565e409ac4e0bf1b39ecc8860 # v1.10.0
+        with:
+          message: "Merged — thank you @{author}. Your change will be in the next release (see CHANGELOG.md), and you will appear on the contributors wall in the README."
