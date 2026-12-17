@@ -57,7 +57,7 @@ def _print_command_help(command):
 def _box(s):
     v = [int(x) for x in s.split(",")]
     if len(v) != 4:
-        raise argparse.ArgumentTypeError("a box is L,T,R,B")
+        raise argparse.ArgumentTypeError("a box is L,T,R,B (four integers separated by commas)")
     return v
 
 
@@ -69,18 +69,18 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="localpix", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=list(_COMMAND_HELP))
     p.add_argument("args", nargs="*")
-    p.add_argument("--kind", action="append", default=[])
-    p.add_argument("--word", action="append", default=[])
-    p.add_argument("--regex", action="append", default=[])
-    p.add_argument("--box", action="append", default=[], type=_box)
-    p.add_argument("--lang", action="append", default=[])
-    p.add_argument("--covered", action="store_true")
+    p.add_argument("--kind", action="append", default=[], help="private value kind to find or cover (see 'kinds'; repeatable)")
+    p.add_argument("--word", action="append", default=[], help="text to find or cover, any case (repeatable)")
+    p.add_argument("--regex", action="append", default=[], help="regular expression to find or cover (repeatable)")
+    p.add_argument("--box", action="append", default=[], type=_box, help="box L,T,R,B in pixels to cover (repeatable)")
+    p.add_argument("--lang", action="append", default=[], help="reader language, e.g. en-US (Vision) or eng (Tesseract) (repeatable)")
+    p.add_argument("--covered", action="store_true", help="replace private values with [kind] in 'read' output")
     p.add_argument("--pages", default=None, help="for a PDF: pages like 1-3,5 (default all)")
     a = p.parse_args(argv)
     c, r = a.command, a.args
     need = {"report": 1, "read": 1, "boxes": 1, "cover": 2, "strip": 2, "crop": 3, "pdf": 2, "kinds": 0, "doctor": 0, "tools": 0, "call": 1}[c]
     if len(r) < need:
-        p.error("%s needs %d argument(s)" % (c, need))
+        p.error("%s needs %d argument(s); run 'localpix --help' for usage" % (c, need))
     try:
         if c == "doctor":
             import shutil, platform
@@ -112,7 +112,7 @@ def main(argv=None):
             print(json.dumps(reader.read_pages(r[0], a.pages, a.lang)))
         elif c == "cover":
             if not (a.kind or a.word or a.regex or a.box):
-                p.error("cover needs --kind, --word, --regex or --box")
+                p.error("cover needs --kind, --word, --regex or --box (try --kind all)")
             out = edit.cover(r[0], r[1], a.kind, a.word, a.regex, a.box, languages=a.lang, pages=a.pages)
             print(json.dumps(out))
             if out["left"]:
