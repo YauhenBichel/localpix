@@ -66,7 +66,7 @@ def main(argv=None):
         _print_command_help(argv[0])
         return 0
     p = argparse.ArgumentParser(prog="localpix", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["report", "read", "boxes", "cover", "strip", "crop", "pdf", "kinds", "doctor", "tools", "call"])
+    p.add_argument("command", choices=list(_COMMAND_HELP))
     p.add_argument("args", nargs="*")
     p.add_argument("--kind", action="append", default=[])
     p.add_argument("--word", action="append", default=[])

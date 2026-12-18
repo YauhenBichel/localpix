@@ -1,8 +1,11 @@
 """Exercise CLI help without calling any command or opening a picture."""
 
+import re
 import subprocess
 import sys
 import unittest
+
+from localpix import __main__ as cli
 
 
 class CommandHelpTests(unittest.TestCase):
@@ -47,3 +50,33 @@ class CommandHelpTests(unittest.TestCase):
     def test_root_help_still_lists_commands(self):
         self.assertIn("Command line:", self.help("--help"))
         self.assertIn("doctor", self.help("--help"))
+
+
+class CommandChoicesTests(unittest.TestCase):
+    def parser_choices(self):
+        """Return the commands the parser accepts, read from its invalid-choice error."""
+        result = subprocess.run(
+            [sys.executable, "-m", "localpix", "not-a-command"],
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        match = re.search(rb"invalid choice: .*\(choose from ([^)]*)\)", result.stderr)
+        self.assertIsNotNone(match, result.stderr)
+        return [c.strip() for c in match.group(1).decode("ascii").split(",")]
+
+    def test_parser_choices_come_from_command_help(self):
+        self.assertEqual(self.parser_choices(), list(cli._COMMAND_HELP))
+
+    def test_every_accepted_command_has_help(self):
+        choices = self.parser_choices()
+        self.assertTrue(choices)
+        for command in choices:
+            with self.subTest(command=command):
+                result = subprocess.run(
+                    [sys.executable, "-m", "localpix", command, "--help"],
+                    capture_output=True, check=True,
+                )
+                self.assertEqual(
+                    result.stdout.decode("ascii").splitlines()[0].split()[:3],
+                    ["Usage:", "localpix", command],
+                )
