@@ -52,6 +52,31 @@ class CommandHelpTests(unittest.TestCase):
         self.assertIn("doctor", self.help("--help"))
 
 
+def choices_from_error(stderr):
+    """Return the choices named in an argparse invalid-choice error, or None.
+
+    Python releases differ on whether they quote each choice: some print
+    (choose from 'report', 'read'), others (choose from report, read).
+    """
+    match = re.search(rb"invalid choice: .*\(choose from ([^)]*)\)", stderr)
+    if match is None:
+        return None
+    return [c.strip().strip("'\"") for c in match.group(1).decode("ascii").split(",")]
+
+
+class ChoicesFromErrorTests(unittest.TestCase):
+    def test_quoted_and_unquoted_choices_read_the_same(self):
+        for stderr in (
+            b"error: argument command: invalid choice: 'x' (choose from 'report', 'read')\n",
+            b"error: argument command: invalid choice: 'x' (choose from report, read)\n",
+        ):
+            with self.subTest(stderr=stderr):
+                self.assertEqual(choices_from_error(stderr), ["report", "read"])
+
+    def test_other_errors_give_none(self):
+        self.assertIsNone(choices_from_error(b"error: unrecognized arguments: --x\n"))
+
+
 class CommandChoicesTests(unittest.TestCase):
     def parser_choices(self):
         """Return the commands the parser accepts, read from its invalid-choice error."""
@@ -60,9 +85,9 @@ class CommandChoicesTests(unittest.TestCase):
             capture_output=True,
         )
         self.assertEqual(result.returncode, 2)
-        match = re.search(rb"invalid choice: .*\(choose from ([^)]*)\)", result.stderr)
-        self.assertIsNotNone(match, result.stderr)
-        return [c.strip() for c in match.group(1).decode("ascii").split(",")]
+        choices = choices_from_error(result.stderr)
+        self.assertIsNotNone(choices, result.stderr)
+        return choices
 
     def test_parser_choices_come_from_command_help(self):
         self.assertEqual(self.parser_choices(), list(cli._COMMAND_HELP))
