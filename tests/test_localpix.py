@@ -1,5 +1,5 @@
 """Run from the project folder:  python3 -m unittest discover -s tests"""
-import io, json, os, shutil, sys, tempfile, unittest
+import io, json, os, shutil, subprocess, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import localpix
@@ -373,6 +373,30 @@ class OtherSystems(unittest.TestCase):
                 self.assertEqual((rep["pages"], rep["by_page"][0]["size"][0] > 0, rep["found"]), (1, True, {"email": 1}))
         finally:
             shutil.rmtree(d)
+
+
+class PlainOutputAndHelp(unittest.TestCase):
+    def test_help_has_descriptions_and_plain_text(self):
+        r = subprocess.run([sys.executable, "-m", "localpix", "--help"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0)
+        out = r.stdout
+        self.assertNotIn("\x1b[", out)
+        for ch in "┌┐└┘│─╔╗╚╝║═":
+            self.assertNotIn(ch, out)
+        for flag in ("--kind", "--word", "--regex", "--box", "--lang", "--covered", "--pages"):
+            line = next((l for l in out.splitlines() if flag in l), "")
+            self.assertTrue(len(line.strip()) > len(flag) + 6, f"missing help text for {flag}: {line!r}")
+
+    def test_errors_are_plain_text_and_say_what_to_do(self):
+        for args, expected in (
+            (["report"], "--help"),
+            (["cover", "in.png", "out.png"], "--kind"),
+            (["cover", "in.png", "out.png", "--box", "1,2,3"], "four integers"),
+        ):
+            r = subprocess.run([sys.executable, "-m", "localpix", *args], capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertNotIn("\x1b[", r.stderr)
+            self.assertIn(expected, r.stderr)
 
 
 if __name__ == "__main__":
