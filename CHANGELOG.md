@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CLI: keep each command's help, argument count and handler together in one registry (#17).
 - CLI: give each command its own plain-text help with arguments and relevant options.
 - CLI: added `--help` descriptions for all options (`--kind`, `--word`, `--regex`, `--box`, `--lang`,
   `--covered`, `--pages`) and clearer next-step hints on missing arguments, `cover` filter flags,
