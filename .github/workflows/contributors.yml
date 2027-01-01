@@ -45,6 +45,6 @@ jobs:
     needs: deploy-key
     permissions:
       contents: write # commits the refreshed wall (README.md, .github/faces) to main
-    uses: YauhenBichel/readme-contributors/.github/workflows/wall.yml@8c0ebbdb0da396b85348ce0b4cad980f051c36af # v1.9.3
+    uses: YauhenBichel/readme-contributors/.github/workflows/wall.yml@97c5b668c6ac77fbd95696b163438af8be42f7a9 # v1.10.0
     secrets:
       CONTRIBUTORS_DEPLOY_KEY: ${{ secrets.CONTRIBUTORS_DEPLOY_KEY }}
